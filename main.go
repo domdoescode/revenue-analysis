@@ -457,7 +457,7 @@ func outputPriceVsRevenue(priceBuckets map[PriceBucketKey]int, baseName string) 
 
 	// Print price-revenue success likelihood matrix
 	fmt.Fprint(file, "\n\nPrice vs Revenue Success Likelihood (Revenue > $100k):\n")
-	fmt.Fprint(file, "Price Bracket\tTotal Games in Bracket\tLikelihood of Earning >$100k\n")
+	fmt.Fprint(file, "Bracket\tCount\tLikelihood\n")
 
 	// Print each price bucket row with total games and success percentage
 	for _, priceBucket := range priceBucketLabels {
