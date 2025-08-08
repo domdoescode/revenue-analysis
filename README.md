@@ -5,7 +5,7 @@ A Go tool that analyzes game data from TSV files, providing comprehensive revenu
 ## Features
 
 - **Dual Analysis Types**: Analyzes both followers-vs-revenue and price-vs-revenue correlations
-- **Intelligent Bucketing**: 
+- **Intelligent Bucketing**:
   - Followers: 8 ranges from 0-5k to 500k+
   - Revenue: 8 ranges from $0-$25k to $1m+
   - Price: 11 ranges from $0-$5 to $50+ (with $5 increments)
@@ -60,7 +60,7 @@ Contains three comprehensive matrices:
 - Follower buckets along y-axis (rows)
 - Raw count of games in each bucket combination
 
-#### Percentage Likelihood Matrix  
+#### Percentage Likelihood Matrix
 - Same layout as count matrix
 - Shows probability distribution: (Cell Count / Row Total) × 100%
 - Answers: "What's the likelihood of reaching X revenue with Y followers?"
@@ -194,7 +194,7 @@ go build -o followers-to-revenue
 # Analyze action RPG games
 ./followers-to-revenue input/action-rpg.tsv
 
-# Analyze inventory management games  
+# Analyze inventory management games
 ./followers-to-revenue input/inventory-management.tsv
 ```
 

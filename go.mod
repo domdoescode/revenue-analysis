@@ -1,3 +1,3 @@
-module followers-to-revenue
+module github.com/domdoescode/revenue-analysis
 
-go 1.21
+go 1.24.0

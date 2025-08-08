@@ -11,6 +11,11 @@ import (
 	"strings"
 )
 
+const (
+	SUCCESS_AMOUNT = 1000000 // Define the success threshold for revenue
+	SUCCESS_AMOUNT_HUMAN = "1m" // Human readable representation of success amount
+)
+
 // Game represents a single game entry from the TSV
 type Game struct {
 	Title       string
@@ -45,10 +50,10 @@ func main() {
 	}
 
 	inputFile := os.Args[1]
-	
+
 	// Extract base filename without extension for output file prefix
 	baseName := strings.TrimSuffix(filepath.Base(inputFile), filepath.Ext(inputFile))
-	
+
 	games, err := readTSV(inputFile)
 	if err != nil {
 		log.Fatalf("Error reading TSV file: %v", err)
@@ -56,12 +61,15 @@ func main() {
 
 	buckets := processBuckets(games)
 	priceBuckets := processPriceBuckets(games)
-	
+
 	outputFollowersVsRevenue(buckets, baseName)
 	fmt.Printf("Followers vs Revenue analysis written to output/%s-followers-vs-revenue.tsv\n", baseName)
-	
+
 	outputPriceVsRevenue(priceBuckets, baseName)
 	fmt.Printf("Price vs Revenue analysis written to output/%s-price-vs-revenue.tsv\n", baseName)
+
+	outputSuccessAnalysis(games, baseName)
+	fmt.Printf("Success analysis written to output/%s-success-analysis.tsv\n", baseName)
 }
 
 // readTSV reads the TSV file and extracts game data
@@ -209,12 +217,12 @@ func processBuckets(games []Game) map[BucketKey]int {
 	for _, game := range games {
 		followerBucket := getFollowerBucket(game.Followers)
 		revenueBucket := getRevenueBucket(game.NetRevenue)
-		
+
 		key := BucketKey{
 			FollowerBucket: followerBucket,
 			RevenueBucket:  revenueBucket,
 		}
-		
+
 		buckets[key]++
 	}
 
@@ -228,12 +236,12 @@ func processPriceBuckets(games []Game) map[PriceBucketKey]int {
 	for _, game := range games {
 		priceBucket := getPriceBucket(game.Price)
 		revenueBucket := getRevenueBucket(game.NetRevenue)
-		
+
 		key := PriceBucketKey{
 			PriceBucket:   priceBucket,
 			RevenueBucket: revenueBucket,
 		}
-		
+
 		buckets[key]++
 	}
 
@@ -282,13 +290,13 @@ func outputFollowersVsRevenue(buckets map[BucketKey]int, baseName string) {
 	// Print each follower bucket row with counts
 	for _, followerBucket := range followerBuckets {
 		fmt.Fprint(file, followerBucket) // Y-axis label (follower bucket)
-		
+
 		for _, revenueBucket := range revenueBuckets {
 			key := BucketKey{
 				FollowerBucket: followerBucket,
 				RevenueBucket:  revenueBucket,
 			}
-			
+
 			count := buckets[key] // Will be 0 if key doesn't exist
 			fmt.Fprintf(file, "\t%d", count)
 		}
@@ -309,15 +317,15 @@ func outputFollowersVsRevenue(buckets map[BucketKey]int, baseName string) {
 	// Print each follower bucket row with percentages
 	for _, followerBucket := range followerBuckets {
 		fmt.Fprint(file, followerBucket) // Y-axis label (follower bucket)
-		
+
 		rowTotal := rowTotals[followerBucket]
-		
+
 		for _, revenueBucket := range revenueBuckets {
 			key := BucketKey{
 				FollowerBucket: followerBucket,
 				RevenueBucket:  revenueBucket,
 			}
-			
+
 			count := buckets[key] // Will be 0 if key doesn't exist
 			percentage := 0.0
 			if rowTotal > 0 {
@@ -342,9 +350,9 @@ func outputFollowersVsRevenue(buckets map[BucketKey]int, baseName string) {
 	// Print each follower bucket row with cumulative percentages
 	for _, followerBucket := range followerBuckets {
 		fmt.Fprint(file, followerBucket) // Y-axis label (follower bucket)
-		
+
 		rowTotal := rowTotals[followerBucket]
-		
+
 		for i := range revenueBuckets {
 			// Calculate cumulative count from this bucket onwards
 			cumulativeCount := 0
@@ -355,7 +363,7 @@ func outputFollowersVsRevenue(buckets map[BucketKey]int, baseName string) {
 				}
 				cumulativeCount += buckets[key]
 			}
-			
+
 			// Calculate cumulative percentage
 			cumulativePercentage := 0.0
 			if rowTotal > 0 {
@@ -367,7 +375,7 @@ func outputFollowersVsRevenue(buckets map[BucketKey]int, baseName string) {
 	}
 }
 
-// outputPriceVsRevenue outputs the price vs revenue analysis  
+// outputPriceVsRevenue outputs the price vs revenue analysis
 func outputPriceVsRevenue(priceBuckets map[PriceBucketKey]int, baseName string) {
 	// Create output file with base name prefix
 	filename := fmt.Sprintf("output/%s-price-vs-revenue.tsv", baseName)
@@ -409,13 +417,13 @@ func outputPriceVsRevenue(priceBuckets map[PriceBucketKey]int, baseName string) 
 	// Print each price bucket row with counts
 	for _, priceBucket := range priceBucketLabels {
 		fmt.Fprint(file, priceBucket) // Y-axis label (price bucket)
-		
+
 		for _, revenueBucket := range revenueBuckets {
 			key := PriceBucketKey{
 				PriceBucket:   priceBucket,
 				RevenueBucket: revenueBucket,
 			}
-			
+
 			count := priceBuckets[key] // Will be 0 if key doesn't exist
 			fmt.Fprintf(file, "\t%d", count)
 		}
@@ -436,15 +444,15 @@ func outputPriceVsRevenue(priceBuckets map[PriceBucketKey]int, baseName string) 
 	// Print each price bucket row with percentages
 	for _, priceBucket := range priceBucketLabels {
 		fmt.Fprint(file, priceBucket) // Y-axis label (price bucket)
-		
+
 		rowTotal := priceRowTotals[priceBucket]
-		
+
 		for _, revenueBucket := range revenueBuckets {
 			key := PriceBucketKey{
 				PriceBucket:   priceBucket,
 				RevenueBucket: revenueBucket,
 			}
-			
+
 			count := priceBuckets[key] // Will be 0 if key doesn't exist
 			percentage := 0.0
 			if rowTotal > 0 {
@@ -456,17 +464,17 @@ func outputPriceVsRevenue(priceBuckets map[PriceBucketKey]int, baseName string) 
 	}
 
 	// Print price-revenue success likelihood matrix
-	fmt.Fprint(file, "\n\nPrice vs Revenue Success Likelihood (Revenue > $100k):\n")
+	fmt.Fprintf(file, "\n\nPrice vs Revenue Success Likelihood (Revenue > $%s):\n", SUCCESS_AMOUNT_HUMAN)
 	fmt.Fprint(file, "Bracket\tCount\tLikelihood\n")
 
 	// Print each price bucket row with total games and success percentage
 	for _, priceBucket := range priceBucketLabels {
 		rowTotal := priceRowTotals[priceBucket]
-		
-		// Calculate success count (revenue > $100k)
+
+		// Calculate success count (revenue > SUCCESS_AMOUNT)
 		// Success columns are: $100k-$250k, $250k-$500k, $500k-$750k, $750k-$1m, $1m+
 		successCount := 0
-		successBuckets := []string{"$100k-$250k", "$250k-$500k", "$500k-$750k", "$750k-$1m", "$1m+"}
+		successBuckets := []string{"$1m+"}
 		for _, successBucket := range successBuckets {
 			key := PriceBucketKey{
 				PriceBucket:   priceBucket,
@@ -474,12 +482,96 @@ func outputPriceVsRevenue(priceBuckets map[PriceBucketKey]int, baseName string) 
 			}
 			successCount += priceBuckets[key]
 		}
-		
+
 		// Calculate success percentage
 		successPercentage := 0.0
 		if rowTotal > 0 {
 			successPercentage = float64(successCount) / float64(rowTotal) * 100.0
 		}
 		fmt.Fprintf(file, "%s\t%d\t%.2f%%\n", priceBucket, rowTotal, successPercentage)
+	}
+}
+
+// outputSuccessAnalysis outputs the success analysis for games over SUCCESS_AMOUNT revenue
+func outputSuccessAnalysis(games []Game, baseName string) {
+	// Create output file with base name prefix
+	filename := fmt.Sprintf("output/%s-success-analysis.tsv", baseName)
+	file, err := os.Create(filename)
+	if err != nil {
+		log.Fatalf("Error creating success analysis output file: %v", err)
+	}
+	defer file.Close()
+
+	// Analyze overall success (> SUCCESS_AMOUNT revenue)
+	totalGames := len(games)
+	successfulGames := 0
+	for _, game := range games {
+		if game.NetRevenue > SUCCESS_AMOUNT {
+			successfulGames++
+		}
+	}
+	successPercentage := 0.0
+	if totalGames > 0 {
+		successPercentage = float64(successfulGames) / float64(totalGames) * 100.0
+	}
+
+	fmt.Fprintf(file, "Games with Revenue > $%s Analysis\n\n", SUCCESS_AMOUNT_HUMAN)
+	fmt.Fprintf(file, "Overall Statistics:\n")
+	fmt.Fprintf(file, "Total Games\t%d\n", totalGames)
+	fmt.Fprintf(file, "Games > $%s\t%d\n", SUCCESS_AMOUNT_HUMAN, successfulGames)
+	fmt.Fprintf(file, "Success Rate\t%.2f%%\n", successPercentage)
+
+	// Analyze success by follower brackets
+	followerBuckets := []string{"0-5k", "5k-10k", "10k-25k", "25k-50k", "50k-100k", "100k-250k", "250k-500k", "500k+"}
+
+	fmt.Fprintf(file, "\n\nSuccess Rate by Follower Bracket:\n")
+	fmt.Fprintf(file, "Bracket\tTotal Games\tGames > $%s\tSuccess Rate\n", SUCCESS_AMOUNT_HUMAN)
+
+	for _, bucket := range followerBuckets {
+		totalInBucket := 0
+		successInBucket := 0
+
+		for _, game := range games {
+			if getFollowerBucket(game.Followers) == bucket {
+				totalInBucket++
+				if game.NetRevenue > SUCCESS_AMOUNT {
+					successInBucket++
+				}
+			}
+		}
+
+		bucketSuccessRate := 0.0
+		if totalInBucket > 0 {
+			bucketSuccessRate = float64(successInBucket) / float64(totalInBucket) * 100.0
+		}
+
+		fmt.Fprintf(file, "%s\t%d\t%d\t%.2f%%\n", bucket, totalInBucket, successInBucket, bucketSuccessRate)
+	}
+
+	// Analyze success by price brackets
+	priceBucketLabels := []string{"$0-$5", "$5-$10", "$10-$15", "$15-$20", "$20-$25", "$25-$30", "$30-$35", "$35-$40", "$40-$45", "$45-$50", "$50+"}
+
+	fmt.Fprintf(file, "\n\nSuccess Rate by Price Bracket:\n")
+	fmt.Fprintf(file, "Bracket\tTotal Games\tGames > $%s\tSuccess Rate\n", SUCCESS_AMOUNT_HUMAN)
+
+	for _, bucket := range priceBucketLabels {
+		totalInBucket := 0
+		successInBucket := 0
+
+		for _, game := range games {
+			if getPriceBucket(game.Price) == bucket {
+				totalInBucket++
+				if game.NetRevenue > SUCCESS_AMOUNT {
+					successInBucket++
+				}
+			}
+		}
+
+		bucketSuccessRate := 0.0
+		if totalInBucket > 0 {
+			bucketSuccessRate = float64(successInBucket) / float64(totalInBucket) * 100.0
+		}
+
+		fmt.Fprintf(file, "%s\t%d\t%d\t%.2f%%\n", bucket, totalInBucket, successInBucket, bucketSuccessRate)
 	}
 }
